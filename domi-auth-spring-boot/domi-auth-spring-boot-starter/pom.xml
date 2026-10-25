@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- 业务服务入口: 引入即完成认证接入装配 -->
+    <parent>
+        <groupId>dev.dong4j</groupId>
+        <artifactId>domi-auth-spring-boot</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>domi-auth-spring-boot-starter</artifactId>
+    <name>Domi Auth Spring Boot Starter</name>
+
+    <dependencies>
+        <dependency>
+            <groupId>dev.dong4j</groupId>
+            <artifactId>domi-auth-spring-boot-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>dev.dong4j</groupId>
+            <artifactId>domi-auth-spring-boot-autoconfigure</artifactId>
+        </dependency>
+    </dependencies>
+</project>

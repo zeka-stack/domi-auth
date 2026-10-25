@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+        Domi Auth Spring Boot: 统一认证业务接入 SDK(fkh-auth-spring-boot 的 zeka 版).
+        业务服务引入 starter 后: AuthInterceptor 验签保护全部接口(ignore-url 放行),
+        并可选启用内置 /login /refresh-token /logout 端点(同源代理认证服务).
+    -->
+    <parent>
+        <groupId>dev.dong4j</groupId>
+        <artifactId>arco-component-parent</artifactId>
+        <version>3.0.0-SNAPSHOT</version>
+        <relativePath/>
+    </parent>
+
+    <artifactId>domi-auth-spring-boot</artifactId>
+    <version>${revision}</version>
+    <packaging>pom</packaging>
+    <name>Domi Auth Spring Boot</name>
+
+    <modules>
+        <module>domi-auth-spring-boot-core</module>
+        <module>domi-auth-spring-boot-autoconfigure</module>
+        <module>domi-auth-spring-boot-starter</module>
+    </modules>
+
+    <properties>
+        <revision>3.0.0-SNAPSHOT</revision>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>dev.dong4j</groupId>
+                <artifactId>blen-kernel-dependencies</artifactId>
+                <version>3.0.0-SNAPSHOT</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>dev.dong4j</groupId>
+                <artifactId>domi-auth-spring-boot-core</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>dev.dong4j</groupId>
+                <artifactId>domi-auth-spring-boot-autoconfigure</artifactId>
+                <version>${revision}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+</project>
