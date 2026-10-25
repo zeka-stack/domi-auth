@@ -74,3 +74,6 @@ rebel.xml
 *.hprof
 .fastRequest
 .maven-copied
+
+# Maven Wrapper jar(任意层级, 根目录规则只锚定根)
+**/.mvn/wrapper/maven-wrapper.jar
