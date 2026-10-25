@@ -25,7 +25,10 @@ public class AuthClientProperties {
     /** 配置前缀 */
     public static final String PREFIX = ConfigKey.PREFIX + "auth";
 
-    /** JWT 验签密钥(与认证服务 zeka-stack.auth-server.signing-key 一致, 必填) */
+    /** 工作模式: central(默认, 令牌由 domi-auth 签发) / local(纯单体, SDK 本地签发, 需提供 AuthUserDetailsService) */
+    private Mode mode = Mode.CENTRAL;
+
+    /** JWT 验签密钥(central: 与 domi-auth 一致; local: 本服务自签自验) */
     private String signingKey;
 
     /** 本服务放行路径(Ant 风格, 登录/刷新/登出端点自动放行) */
@@ -34,9 +37,26 @@ public class AuthClientProperties {
     /** 本服务客户端标识(配置后校验 Token 的 client_id 一致性, 空则跳过校验) */
     private String clientId;
 
-    /** 认证服务地址(启用内置端点时代理目标) */
+    /** 认证服务地址(central 模式内置端点代理目标) */
     private String authServerUrl = "http://localhost:8081";
 
-    /** 是否启用内置认证端点(/login /refresh-token /logout 同源代理), 默认关闭 */
+    /** 是否启用内置认证端点(central: 同源代理; local 模式恒启用) */
     private boolean endpointEnabled = false;
+
+    /** local 模式 access token 有效期(秒) */
+    private long tokenValiditySeconds = 7200;
+
+    /** local 模式 refresh token 有效期(秒) */
+    private long refreshTokenValiditySeconds = 10800;
+
+    /**
+     * 工作模式.
+     */
+    public enum Mode {
+        /** 中心模式: 令牌由 domi-auth 签发, 本服务只验签 */
+        CENTRAL,
+
+        /** 本地单体模式: SDK 本地签发与轮换令牌, 用户经 AuthUserDetailsService SPI 查询 */
+        LOCAL
+    }
 }
