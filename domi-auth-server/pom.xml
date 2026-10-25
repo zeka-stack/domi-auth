@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+        Domi Auth: Zeka Stack 统一认证服务.
+        无状态(无数据库), 登录时通过 domi-ums-client 回调查询用户中心,
+        签发/轮换 access+refresh 双 JWT(HS256). 端口 8081.
+    -->
+    <parent>
+        <groupId>dev.dong4j</groupId>
+        <artifactId>arco-business-parent</artifactId>
+        <version>3.0.0-SNAPSHOT</version>
+        <relativePath/>
+    </parent>
+
+    <artifactId>domi-auth-server</artifactId>
+    <version>${revision}</version>
+    <name>Domi Auth Server</name>
+
+    <properties>
+        <revision>3.0.0-SNAPSHOT</revision>
+        <spring-security-crypto.version>6.5.1</spring-security-crypto.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>dev.dong4j</groupId>
+                <artifactId>cubo-boot-dependencies</artifactId>
+                <version>3.0.0-SNAPSHOT</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <!-- 用户中心客户端包(用户/角色/客户端查询) -->
+        <dependency>
+            <groupId>dev.dong4j</groupId>
+            <artifactId>domi-ums-client</artifactId>
+            <version>${revision}</version>
+        </dependency>
+
+        <!-- framework(启动+日志) + rest-servlet(REST/统一响应/拦截器体系), 无持久层 -->
+        <dependency>
+            <groupId>dev.dong4j</groupId>
+            <artifactId>cubo-framework-spring-boot-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>dev.dong4j</groupId>
+            <artifactId>cubo-rest-servlet-spring-boot-starter</artifactId>
+        </dependency>
+
+        <!-- 密码比对(BCrypt, 与用户中心编码器一致) -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+            <version>${spring-security-crypto.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>dev.dong4j</groupId>
+            <artifactId>blen-kernel-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <version>3.5.4</version>
+                <configuration>
+                    <mainClass>dev.dong4j.zeka.auth.DomiAuthApplication</mainClass>
+                </configuration>
+            </plugin>
+            <!-- 关闭 dockerfile 生成(父链默认开启, 其 YAML 解析对本服务配置结构敏感) -->
+            <plugin>
+                <groupId>dev.dong4j</groupId>
+                <artifactId>arco-container-maven-plugin</artifactId>
+                <configuration>
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

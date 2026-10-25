@@ -1,0 +1,20 @@
+# Domi Auth 统一认证服务. 端口 8081, 无状态无数据库.
+server:
+  port: 8081
+
+spring:
+  application:
+    name: domi-auth
+  profiles:
+    active: dev
+
+zeka-stack:
+  logging:
+    file:
+      path: logs
+  auth-server:
+    # JWT 签名密钥(HS256 >= 32 字节), 所有业务服务的验签密钥必须与此一致; 生产必须覆盖
+    signing-key: zeka-auth-server-dev-signing-key-change-in-production-0
+    # 用户中心地址与内部令牌(与 domi-ums 的 zeka-stack.ums.internal-token 一致)
+    ums-base-url: http://localhost:8082
+    ums-internal-token: domi-ums-dev-internal-token

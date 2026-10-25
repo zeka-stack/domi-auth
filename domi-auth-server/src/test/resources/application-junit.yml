@@ -1,0 +1,9 @@
+# 集成测试配置: 直连本机 domi-ums(8082), 随机端口
+server:
+  port: 0
+
+zeka-stack:
+  auth-server:
+    signing-key: zeka-auth-server-junit-signing-key-only-for-test-000
+    ums-base-url: http://localhost:8082
+    ums-internal-token: domi-ums-dev-internal-token
