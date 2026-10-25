@@ -6,13 +6,9 @@ import dev.dong4j.zeka.starter.auth.callback.LoginCallbackService;
 import dev.dong4j.zeka.starter.auth.callback.LogoutCallbackService;
 import dev.dong4j.zeka.starter.auth.callback.RefreshTokenCallbackService;
 import dev.dong4j.zeka.starter.auth.client.AuthServerClient;
-import dev.dong4j.zeka.starter.auth.endpoint.AuthEndpoint;
-import dev.dong4j.zeka.starter.auth.endpoint.LocalAuthEndpoint;
 import dev.dong4j.zeka.starter.auth.interceptor.AuthInterceptor;
 import dev.dong4j.zeka.starter.auth.prop.AuthClientProperties;
-import dev.dong4j.zeka.starter.auth.spi.AuthUserDetailsService;
 import dev.dong4j.zeka.starter.auth.token.LocalTokenService;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -91,35 +87,6 @@ public class AuthAutoConfiguration {
     }
 
     /**
-     * 中心模式同源代理端点(central + endpoint-enabled).
-     *
-     * @param properties      认证配置
-     * @param client          认证服务客户端
-     * @param loginCallback   登录回调
-     * @param refreshCallback 刷新回调
-     * @param logoutCallback  登出回调
-     * @return AuthEndpoint
-     */
-    @Bean
-    @ConditionalOnMissingBean
-    @ConditionalOnProperty(prefix = "zeka-stack.auth", name = "endpoint-enabled", havingValue = "true")
-    @ConditionalOnProperty(prefix = "zeka-stack.auth", name = "mode",
-        havingValue = "central", matchIfMissing = true)
-    public AuthEndpoint authEndpoint(AuthClientProperties properties,
-                                     AuthServerClient client,
-                                     ObjectProvider<LoginCallbackService> loginCallback,
-                                     ObjectProvider<RefreshTokenCallbackService> refreshCallback,
-                                     ObjectProvider<LogoutCallbackService> logoutCallback) {
-        return new AuthEndpoint(properties, client,
-            loginCallback.getIfAvailable(() -> new LoginCallbackService() {
-            }),
-            refreshCallback.getIfAvailable(() -> new RefreshTokenCallbackService() {
-            }),
-            logoutCallback.getIfAvailable(() -> new LogoutCallbackService() {
-            }));
-    }
-
-    /**
      * 密码编码器(local 模式比对密码; 业务可注册同类型 Bean 覆盖换算法).
      *
      * @return PasswordEncoder
@@ -156,41 +123,17 @@ public class AuthAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     @ConditionalOnProperty(prefix = "zeka-stack.auth", name = "mode", havingValue = "local")
-    public LocalAuthEndpoint.Callbacks localAuthCallbacks(
-        ObjectProvider<LoginCallbackService> loginCallback,
-        ObjectProvider<RefreshTokenCallbackService> refreshCallback,
-        ObjectProvider<LogoutCallbackService> logoutCallback) {
-        return new LocalAuthEndpoint.Callbacks(
+    public dev.dong4j.zeka.starter.auth.endpoint.LocalAuthEndpoint.Callbacks localAuthCallbacks(
+        org.springframework.beans.factory.ObjectProvider<LoginCallbackService> loginCallback,
+        org.springframework.beans.factory.ObjectProvider<RefreshTokenCallbackService> refreshCallback,
+        org.springframework.beans.factory.ObjectProvider<LogoutCallbackService> logoutCallback) {
+        return new dev.dong4j.zeka.starter.auth.endpoint.LocalAuthEndpoint.Callbacks(
             loginCallback.getIfAvailable(() -> new LoginCallbackService() {
             }),
             refreshCallback.getIfAvailable(() -> new RefreshTokenCallbackService() {
             }),
             logoutCallback.getIfAvailable(() -> new LogoutCallbackService() {
             }));
-    }
-
-    /**
-     * 本地单体模式认证端点.
-     *
-     * @param properties         认证配置
-     * @param tokenService       本地令牌服务
-     * @param userDetailsService 用户查询 SPI(缺失启动失败)
-     * @param passwordEncoder    密码编码器
-     * @param callbacks          认证回调容器
-     * @return LocalAuthEndpoint
-     */
-    @Bean
-    @ConditionalOnMissingBean
-    @ConditionalOnProperty(prefix = "zeka-stack.auth", name = "mode", havingValue = "local")
-    public LocalAuthEndpoint localAuthEndpoint(AuthClientProperties properties,
-                                               LocalTokenService tokenService,
-                                               ObjectProvider<AuthUserDetailsService> userDetailsService,
-                                               PasswordEncoder passwordEncoder,
-                                               LocalAuthEndpoint.Callbacks callbacks) {
-        AuthUserDetailsService detailsService = userDetailsService.getIfAvailable();
-        BaseCodes.CONFIG_ERROR.notNull(detailsService,
-            "zeka-stack.auth.mode=local 必须注册 AuthUserDetailsService 实现 Bean");
-        return new LocalAuthEndpoint(properties, tokenService, detailsService, passwordEncoder, callbacks);
     }
 
     /**

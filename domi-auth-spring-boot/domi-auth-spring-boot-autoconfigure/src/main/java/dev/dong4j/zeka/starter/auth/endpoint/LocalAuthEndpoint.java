@@ -1,7 +1,6 @@
 package dev.dong4j.zeka.starter.auth.endpoint;
 
 import dev.dong4j.zeka.kernel.auth.entity.AuthorizationUser;
-import dev.dong4j.zeka.kernel.common.util.Jsons;
 import dev.dong4j.zeka.starter.auth.AuthErrorCode;
 import dev.dong4j.zeka.starter.auth.callback.LoginCallbackService;
 import dev.dong4j.zeka.starter.auth.callback.LogoutCallbackService;
@@ -10,17 +9,18 @@ import dev.dong4j.zeka.starter.auth.interceptor.AuthInterceptor;
 import dev.dong4j.zeka.starter.auth.prop.AuthClientProperties;
 import dev.dong4j.zeka.starter.auth.spi.AuthUserDetails;
 import dev.dong4j.zeka.starter.auth.spi.AuthUserDetailsService;
+import dev.dong4j.zeka.starter.auth.client.TokenResult;
 import dev.dong4j.zeka.starter.auth.token.LocalTokenService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.MediaType;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.PostMapping;
 
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -38,7 +38,9 @@ import java.util.Map;
  * @since 1.0.0
  */
 @Slf4j
+@RestController
 @RequiredArgsConstructor
+@ConditionalOnProperty(prefix = "zeka-stack.auth", name = "mode", havingValue = "local")
 public class LocalAuthEndpoint {
 
     /** 认证配置 */
@@ -62,8 +64,8 @@ public class LocalAuthEndpoint {
      * @param body 登录请求体(username/password)
      * @return 统一 Result JSON(结构与 domi-auth 登录响应一致)
      */
-    @PostMapping(value = "/login", produces = MediaType.APPLICATION_JSON_VALUE)
-    public String login(Map<String, Object> body) {
+    @PostMapping("/login")
+    public TokenResult login(@org.springframework.web.bind.annotation.RequestBody Map<String, Object> body) {
         String username = String.valueOf(body.getOrDefault("username", ""));
         String password = String.valueOf(body.getOrDefault("password", ""));
 
@@ -73,9 +75,9 @@ public class LocalAuthEndpoint {
             this.passwordEncoder.matches(password, user.getPassword()));
         AuthErrorCode.USER_DISABLED.isTrue(user.isEnabled());
 
-        Map<String, Object> tokenVO = this.issueTokens(user);
+        TokenResult tokenVO = this.issueTokens(user);
         this.callbacks.login().onSuccessed(body, this.toAuthorizationUser(user));
-        return Jsons.toJson(dev.dong4j.zeka.kernel.common.api.R.succeed(tokenVO));
+        return tokenVO;
     }
 
     /**
@@ -84,8 +86,8 @@ public class LocalAuthEndpoint {
      * @param body 刷新请求体(refreshToken)
      * @return 统一 Result JSON(全新令牌对)
      */
-    @PostMapping(value = "/refresh-token", produces = MediaType.APPLICATION_JSON_VALUE)
-    public String refreshToken(Map<String, Object> body) {
+    @PostMapping("/refresh-token")
+    public TokenResult refreshToken(@org.springframework.web.bind.annotation.RequestBody Map<String, Object> body) {
         String refreshToken = String.valueOf(body.getOrDefault("refreshToken", ""));
         Claims claims;
         try {
@@ -104,29 +106,26 @@ public class LocalAuthEndpoint {
         AuthErrorCode.REFRESH_TOKEN_INVALID.notNull(user);
         AuthErrorCode.USER_DISABLED.isTrue(user.isEnabled());
 
-        Map<String, Object> tokenVO = this.issueTokens(user);
+        TokenResult tokenVO = this.issueTokens(user);
         this.callbacks.refresh().onSuccessed(user.getUsername());
-        return Jsons.toJson(dev.dong4j.zeka.kernel.common.api.R.succeed(tokenVO));
+        return tokenVO;
     }
 
     /**
-     * 本地登出(无状态: 触发回调即成功).
-     *
-     * @return 成功响应
+     * 本地登出(无状态: 触发回调即成功, 统一响应 Advice 包装为成功 Result).
      */
-    @PostMapping(value = "/logout", produces = MediaType.APPLICATION_JSON_VALUE)
-    public String logout() {
+    @PostMapping("/logout")
+    public void logout() {
         this.callbacks.logout().onSuccessed(null);
-        return Jsons.toJson(dev.dong4j.zeka.kernel.common.api.R.succeed(null));
     }
 
     /**
      * 签发双令牌并组装与 domi-auth TokenVO 同构的响应.
      *
      * @param user 已认证用户
-     * @return TokenVO 结构 Map
+     * @return 令牌结果
      */
-    private Map<String, Object> issueTokens(AuthUserDetails user) {
+    private TokenResult issueTokens(AuthUserDetails user) {
         AuthorizationUser authUser = this.toAuthorizationUser(user);
         String clientId = this.properties.getClientId() == null
             ? "local" : this.properties.getClientId();
@@ -138,13 +137,13 @@ public class LocalAuthEndpoint {
         String refreshToken = this.tokenService.generateRefreshToken(authUser, clientId,
             this.properties.getRefreshTokenValiditySeconds());
 
-        Map<String, Object> tokenVO = new LinkedHashMap<>(8);
-        tokenVO.put("accessToken", accessToken);
-        tokenVO.put("refreshToken", refreshToken);
-        tokenVO.put("tokenType", "Bearer");
-        tokenVO.put("expiresIn", this.properties.getTokenValiditySeconds());
-        tokenVO.put("refreshExpiresIn", this.properties.getRefreshTokenValiditySeconds());
-        tokenVO.put("clientId", clientId);
+        TokenResult tokenVO = new TokenResult();
+        tokenVO.setAccessToken(accessToken);
+        tokenVO.setRefreshToken(refreshToken);
+        tokenVO.setTokenType("Bearer");
+        tokenVO.setExpiresIn(this.properties.getTokenValiditySeconds());
+        tokenVO.setRefreshExpiresIn(this.properties.getRefreshTokenValiditySeconds());
+        tokenVO.setClientId(clientId);
         Map<String, Object> currentUser = new HashMap<>(8);
         currentUser.put("userid", user.getUserId());
         currentUser.put("username", user.getUsername());
@@ -154,7 +153,7 @@ public class LocalAuthEndpoint {
         currentUser.put("avatar", user.getAvatar());
         currentUser.put("email", user.getEmail());
         currentUser.put("mobile", user.getMobile());
-        tokenVO.put("user", currentUser);
+        tokenVO.setUser(currentUser);
         return tokenVO;
     }
 
