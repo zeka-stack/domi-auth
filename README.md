@@ -36,7 +36,7 @@ Zeka Stack **统一认证服务 + 业务接入 SDK**（对应 fkh 体系中 v5-a
 <dependency>
     <groupId>dev.dong4j</groupId>
     <artifactId>domi-auth-spring-boot-starter</artifactId>
-    <version>3.0.0-SNAPSHOT</version>
+    <version>2027.2.28</version>
 </dependency>
 ```
 
@@ -108,7 +108,7 @@ public class DbUserDetailsService implements AuthUserDetailsService {
 
 ```bash
 # 依赖链: MySQL → domi-ums(8082) → 本服务(8081)
-cd domi-auth-server && JAVA_HOME=$(/usr/libexec/java_home -v 21) ./mvnw spring-boot:run
+cd domi-auth-server && ./mvnw spring-boot:run
 ```
 
 ## 测试
