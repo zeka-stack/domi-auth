@@ -45,6 +45,7 @@ fabric.properties
 *.factorypath
 
 # Log file
+logs/
 *.log
 
 # BlueJ files
